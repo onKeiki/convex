@@ -6,7 +6,7 @@ authenticated action.
 ## Realtime workspace
 
 Install `@onkeiki/convex` with Convex 1.49 or later and a version of
-`@onkeiki/agents` that exposes `streamTurn()` and `messaging.send()`.
+`@onkeiki/agents` that exposes `streamTurn()` and `createMessagingClient()`.
 Install the component in your app's `convex/convex.config.ts`:
 
 ```ts

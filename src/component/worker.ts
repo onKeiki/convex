@@ -1,4 +1,5 @@
 import { createCloudClient } from '@onkeiki/agents/cloud'
+import { createMessagingClient } from '@onkeiki/agents/messaging'
 import { v } from 'convex/values'
 import { internal } from './_generated/api.js'
 import { env, internalAction } from './_generated/server.js'
@@ -44,13 +45,15 @@ export const notify = internalAction({
     if (!target) return
     let notification: 'accepted' | 'queued' | 'delivery_unknown' | 'failed' = 'failed'
     try {
-      const receipt = await withTimeout(15_000, signal => createCloudClient({ apiKey }).messaging.send({
+      const receipt = await withTimeout(15_000, signal => createMessagingClient({
+        apiKey,
+        fetch: ((input, init) => fetch(input, { ...init, signal })) as typeof fetch,
+      }).sendMessage({
         target: { conversationId: target.conversationId },
         text: `Your coding session “${target.title}” finished.`,
         idempotencyKey: `keiki-convex-${replyId}-complete`,
-        signal,
       }))
-      if (receipt.status !== 'rejected') notification = receipt.status
+      if (receipt.status && receipt.status !== 'rejected') notification = receipt.status
     } catch { /* A failed notification does not fail the turn. */ }
     await ctx.runMutation(internal.notifications.record, { replyId, notification })
   },
