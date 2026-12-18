@@ -1,6 +1,8 @@
 import { invokeSyncedTool } from '@onkeiki/agents/cloud'
 import type { Auth } from 'convex/server'
 
+export { workspace } from './workspace.js'
+
 /** Bind the generated types and tool names for one agent to a Convex action. */
 export function createKeikiConvex<Tools extends { [Path in keyof Tools]: { input: unknown; output: unknown } }>(options: {
   readonly agentId: string

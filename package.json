@@ -2,7 +2,7 @@
   "name": "@onkeiki/convex",
   "version": "0.1.0",
   "type": "module",
-  "description": "Invoke synced Keiki tools from authenticated Convex actions",
+  "description": "Sync Keiki agent turns and invoke tools from Convex",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -14,6 +14,13 @@
       "types": "./dist/index.d.ts",
       "bun": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./convex.config": {
+      "types": "./dist/component/convex.config.d.ts",
+      "default": "./dist/component/convex.config.js"
+    },
+    "./_generated/component.js": {
+      "types": "./dist/component/_generated/component.d.ts"
     }
   },
   "publishConfig": {
@@ -22,6 +29,7 @@
   "scripts": {
     "build": "tsc",
     "check-types": "tsc --noEmit",
+    "check-example": "tsc -p example",
     "lint": "oxlint src",
     "test": "bun test",
     "clean": "rm -rf dist",
@@ -29,12 +37,16 @@
   },
   "peerDependencies": {
     "@onkeiki/agents": "^0.2.1",
-    "convex": "^1.31.7"
+    "convex": "^1.49.0"
   },
   "devDependencies": {
     "@onkeiki/agents": "^0.2.1",
     "@types/bun": "^1.4.1",
     "convex": "1.49.0",
+    "convex-test": "0.0.76",
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "oxlint": "1.77.0",
     "typescript": "^7.0.2"
   }
