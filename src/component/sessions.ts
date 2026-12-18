@@ -11,7 +11,7 @@ async function ownedSession(ctx: QueryCtx, ownerId: string, sessionId: Id<'sessi
   return session
 }
 
-async function sessionStatus(ctx: QueryCtx, session: Doc<'sessions'>) {
+async function sessionStatus(ctx: QueryCtx, session: Doc<'sessions'>): Promise<Doc<'sessions'>['status']> {
   if (session.status !== 'running') return session.status
   if (!session.activeJobId) {
     const reply = session.activeReplyId && await ctx.db.get(session.activeReplyId)
@@ -94,8 +94,11 @@ export const project = internalMutation({
       case 'tool': await ctx.db.insert('messages', { sessionId, role: 'event', text: event.text }); break
       case 'finish':
         await ctx.db.patch(sessionId, { status: event.ok ? 'ready' : 'error', activeReplyId: undefined, activeJobId: undefined })
-        if (!event.ok) await ctx.db.patch(replyId, { text: 'The run did not complete. Check server logs before retrying.' })
-        else if (env.KEIKI_MESSAGING_KEY) {
+        if (!event.ok) {
+          const notice = 'The run did not complete. Check server logs before retrying.'
+          const reply = await ctx.db.get(replyId)
+          await ctx.db.patch(replyId, { text: reply?.text ? `${reply.text}\n\n${notice}` : notice })
+        } else if (env.KEIKI_MESSAGING_KEY) {
           await ctx.scheduler.runAfter(0, internal.worker.notify, { sessionId, replyId })
         }
     }

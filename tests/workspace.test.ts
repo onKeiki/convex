@@ -101,6 +101,10 @@ test('projects fragmented SSE, reuses a server conversation, and marks incomplet
     expect((await owner.query(api.workspace.list, {}))[0].status).toBe('error')
     expect(conversations[0]).toMatch(/^[a-f0-9]{32}$/)
     expect(conversations).toEqual([conversations[0], conversations[0]])
+    const replies = (await owner.query(api.workspace.messages, { sessionId })).filter(message => message.role === 'agent')
+    expect(replies.map(reply => reply.text)).toContain(
+      'Streaming ✓\n\nThe run did not complete. Check server logs before retrying.',
+    )
   } finally {
     globalThis.fetch = fetch
     log.mockRestore()
