@@ -16,7 +16,7 @@ afterEach(() => {
   }
 })
 
-function setup() {
+function setup(loadWorker = () => import('../src/component/worker.js')) {
   const t = convexTest({ modules: {
     './_generated/api.js': () => import('../example/convex/_generated/api.js'),
     './workspace.ts': () => import('../example/convex/workspace.js'),
@@ -25,7 +25,7 @@ function setup() {
     './_generated/api.ts': () => import('../src/component/_generated/api.js'),
     './sessions.ts': () => import('../src/component/sessions.js'),
     './notifications.ts': () => import('../src/component/notifications.js'),
-    './worker.ts': () => import('../src/component/worker.js'),
+    './worker.ts': loadWorker,
   })
   return { t, component, owner: t.withIdentity({ tokenIdentifier: 'issuer|owner' }) }
 }
@@ -53,6 +53,30 @@ test('host functions authenticate and scope reads and writes by verified identit
   await expect(t.query(api.workspace.list, {})).rejects.toThrow('Sign in required')
   await expect(another.query(api.workspace.messages, { sessionId })).rejects.toThrow('Session not found')
   await expect(another.mutation(api.workspace.send, { sessionId, text: 'Task' })).rejects.toThrow('Session not found')
+})
+
+test('a failed scheduled action releases the session for the next send', async () => {
+  let crash = true
+  const { t, owner } = setup(async () => {
+    if (crash) throw new Error('Action stopped before recording completion')
+    return import('../src/component/worker.js')
+  })
+  const sessionId = await owner.mutation(api.workspace.create, { title: 'Project' })
+  const fetch = globalThis.fetch
+  globalThis.fetch = async () => stream(true)
+  const log = spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await owner.mutation(api.workspace.send, { sessionId, text: 'Interrupted task' })
+    await t.finishAllScheduledFunctions(() => {})
+    expect((await owner.query(api.workspace.list, {}))[0].status).toBe('error')
+    crash = false
+    await owner.mutation(api.workspace.send, { sessionId, text: 'Next task' })
+    await t.finishAllScheduledFunctions(() => {})
+    expect((await owner.query(api.workspace.list, {}))[0].status).toBe('ready')
+  } finally {
+    globalThis.fetch = fetch
+    log.mockRestore()
+  }
 })
 
 test('projects fragmented SSE, reuses a server conversation, and marks incomplete turns as errors', async () => {

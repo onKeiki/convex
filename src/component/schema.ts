@@ -13,6 +13,7 @@ export default defineSchema({
     title: v.string(),
     conversationId: v.string(),
     activeReplyId: v.optional(v.id('messages')),
+    activeJobId: v.optional(v.id('_scheduled_functions')),
     status,
   }).index('by_owner', ['ownerId']),
   messages: defineTable({
