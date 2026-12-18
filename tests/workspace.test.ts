@@ -116,11 +116,16 @@ test.each(['queued', 'rejected'] as const)('pings only the verified owner and ha
   const sessionId = await owner.mutation(api.workspace.create, { title: 'Project' })
   await t.mutation(component.notifications.setVerifiedIMessage, { ownerId: 'issuer|owner', conversationId: 'verified' })
   await t.mutation(component.notifications.setVerifiedIMessage, { ownerId: 'issuer|other', conversationId: 'wrong' })
-  const requests: { target: unknown; key: string | null }[] = []
+  const requests: { url: string; target: unknown; key: string | null; hasSignal: boolean }[] = []
   const fetch = globalThis.fetch
   globalThis.fetch = async (url, init) => {
     if (String(url).endsWith('/chat/completions')) return stream(true)
-    requests.push({ target: JSON.parse(String(init?.body)).target, key: new Headers(init?.headers).get('Idempotency-Key') })
+    requests.push({
+      url: String(url),
+      target: JSON.parse(String(init?.body)).target,
+      key: new Headers(init?.headers).get('Idempotency-Key'),
+      hasSignal: init?.signal instanceof AbortSignal,
+    })
     return Response.json({ status }, { status: status === 'queued' ? 202 : 503 })
   }
   try {
@@ -128,7 +133,12 @@ test.each(['queued', 'rejected'] as const)('pings only the verified owner and ha
     await t.finishAllScheduledFunctions(() => {})
     const reply = (await owner.query(api.workspace.messages, { sessionId })).find(m => m.role === 'agent')
     expect(reply?.notification).toBe(status === 'queued' ? 'queued' : 'failed')
-    expect(requests).toEqual([{ target: { conversationId: 'verified' }, key: `keiki-convex-${reply?._id}-complete` }])
+    expect(requests).toEqual([{
+      url: 'https://onkeiki.com/api/v1/developer/messaging/messages',
+      target: { conversationId: 'verified' },
+      key: `keiki-convex-${reply?._id}-complete`,
+      hasSignal: true,
+    }])
     expect((await owner.query(api.workspace.list, {}))[0].status).toBe('ready')
     await t.mutation(component.notifications.setVerifiedIMessage, { ownerId: 'issuer|owner', conversationId: null })
     await owner.mutation(api.workspace.send, { sessionId, text: 'After opting out' })
