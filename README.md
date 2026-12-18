@@ -1,7 +1,64 @@
 # Keiki for Convex
 
-Call a synced Keiki tool from an authenticated Convex action. The generated
-manifest supplies the tool names and TypeScript input and output types.
+Stream Keiki agent turns into Convex, or call a synced Keiki tool from an
+authenticated action.
+
+## Realtime workspace
+
+Install `@onkeiki/convex` with Convex 1.49 or later and a version of
+`@onkeiki/agents` that exposes `streamTurn()` and `messaging.send()`.
+Install the component in your app's `convex/convex.config.ts`:
+
+```ts
+import { defineApp } from 'convex/server'
+import { v } from 'convex/values'
+import keiki from '@onkeiki/convex/convex.config'
+
+const app = defineApp({ env: {
+  KEIKI_API_KEY: v.string(),
+  KEIKI_AGENT_ID: v.string(),
+  KEIKI_MESSAGING_KEY: v.optional(v.string()),
+} })
+app.use(keiki, { env: {
+  KEIKI_API_KEY: app.env.KEIKI_API_KEY,
+  KEIKI_AGENT_ID: app.env.KEIKI_AGENT_ID,
+  KEIKI_MESSAGING_KEY: app.env.KEIKI_MESSAGING_KEY,
+} })
+export default app
+```
+
+Set `KEIKI_AGENT_ID` and `KEIKI_API_KEY` in the Convex deployment, enable the
+agent's API gateway, and grant the key `agents:chat`. Configure Convex JWT
+authentication. Export the authenticated functions in `convex/workspace.ts`:
+
+```ts
+import { workspace } from '@onkeiki/convex'
+import { components } from './_generated/api'
+
+export const { list, create, messages, send } = workspace(components.keiki)
+```
+
+Create a session with `useMutation(api.workspace.create)`, send with
+`useMutation(api.workspace.send)({ sessionId, text })`, and subscribe with
+`useQuery(api.workspace.messages, { sessionId })`. See the
+[three-file recipe](./example) for a React frontend. In your TanStack Start
+route, register the page with `createFileRoute('/')({ component: WorkspacePage })`.
+Keiki runs the agent; Convex projects text and tool progress. Only one turn per
+session can run at a time. An incomplete stream marks the session as an error.
+
+For optional iMessage completion pings, set `KEIKI_MESSAGING_KEY` with
+`messaging:write` and access to an eligible line. In your trusted server-side
+account-linking flow, call
+`ctx.runMutation(components.keiki.notifications.setVerifiedIMessage, { ownerId, conversationId })`
+after verification and explicit opt-in. Use the verified Convex identity's
+`tokenIdentifier` as `ownerId`, and pass `conversationId: null` to remove a
+mapping. Never expose this mutation to the browser or use a destination from a
+prompt. A ping failure does not fail the turn, and acceptance is not delivery.
+
+## Invoke a synced tool
+
+The generated manifest supplies the tool names and TypeScript input and output
+types.
 
 ```sh
 npm install @onkeiki/convex @onkeiki/agents@^0.2.1 effect@^4.2.1
@@ -46,4 +103,10 @@ bun run build
 bun run check-types
 bun run lint
 bun test
+bun run check-example
 ```
+
+To regenerate the checked-in bindings against a local Convex backend, run
+`CONVEX_AGENT_MODE=anonymous bunx convex dev`, and set the required
+`KEIKI_API_KEY` and `KEIKI_AGENT_ID` with `bunx convex env set` on that local
+deployment. Dummy values are sufficient for generation.
