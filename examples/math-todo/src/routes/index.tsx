@@ -38,10 +38,10 @@ function Todos() {
       <button disabled={busy} onClick={() => run(() => seed(), 'Could not add example todos.')}>Add example todos</button>
     </> : <>
       <button disabled={busy || queue.length === 0} onClick={() => run(async () => {
-        await Promise.all(queue.map(async ({ _id }) => {
+        for (const { _id } of queue) {
           try { await solve({ todoId: _id }) }
           catch { setError('Could not submit a todo. Try again.') }
-        }))
+        }
       }, 'Could not solve the todos.')}>Solve todos</button>
       <ul aria-live="polite">
         {todos.map(todo => <li key={todo._id}>

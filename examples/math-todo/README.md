@@ -29,8 +29,9 @@ and result, and the list persists across reloads.
    run `bunx convex dev` and start your React app's dev server. Sign in, click
    **Add example todos**, then **Solve todos**.
 
-The browser starts one Convex action per queued or failed todo. Each action
-claims the caller's todo, invokes `api.tasks.solve` in the sandbox, then runs
-the internal `completeTodo` mutation to save the answer. If the call fails,
-the todo shows an error and **Solve todos** can retry it. Only the signed-in
-owner can see or solve their todos.
+The browser solves queued or failed todos one at a time to avoid overlapping
+Keiki calls for the same user. Each action claims the caller's todo, invokes
+`api.tasks.solve` in the sandbox, then runs the internal `completeTodo`
+mutation to save the answer. If the call fails, the todo shows an error and
+**Solve todos** can retry it. Only the signed-in owner can see or solve their
+todos.
