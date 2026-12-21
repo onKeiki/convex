@@ -1,0 +1,25 @@
+.math-todo {
+  max-width: 38rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+  font-family: system-ui, sans-serif;
+}
+
+.math-todo button {
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+}
+
+.math-todo ul {
+  padding: 0;
+  list-style: none;
+}
+
+.math-todo li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-bottom: 1px solid currentColor;
+}

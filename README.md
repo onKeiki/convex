@@ -93,6 +93,9 @@ Keiki integrations share the same tool state only if they use the same derived
 ID. Use one action per tool to validate the action arguments and apply any
 application-specific permissions before invoking it.
 
+See the [Math Todo example](./examples/math-todo) for sandboxed arithmetic
+with reactive Convex status and results.
+
 ## Development
 
 After `@onkeiki/agents@0.2.1` is available on npm, run these commands with Bun.
