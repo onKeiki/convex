@@ -13,10 +13,11 @@ and result, and the list persists across reloads.
    `convex/todos.ts` and add the example's `todos` table and `todoStatus` export
    to the app's `convex/schema.ts`. Use your app's Convex-generated bindings.
 3. From the app root, with a Keiki API key authorized to sync the development
-   agent and read its tools, run:
+   agent and read its tools, sync the agent created by `Agent.create` and
+   generate the tool manifest:
 
    ```sh
-   keiki sync
+   bun -e 'import { agent } from "./keiki.config.ts"; console.log(await agent.sync())'
    keiki codegen --agent <agent-ref> --output convex/keiki.generated.ts
    ```
 
