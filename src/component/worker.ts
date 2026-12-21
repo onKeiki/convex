@@ -54,7 +54,7 @@ export const notify = internalAction({
         idempotencyKey: `keiki-convex-${replyId}-complete`,
       }))
       if (receipt.status && receipt.status !== 'rejected') notification = receipt.status
-    } catch { /* A failed notification does not fail the turn. */ }
+    } catch {}
     await ctx.runMutation(internal.notifications.record, { replyId, notification })
   },
 })
